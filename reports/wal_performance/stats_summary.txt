@@ -1,0 +1,19 @@
+WAL Performance Benchmark Summary
+=================================
+Date: 2026-01-24 21:02:52
+Type: Simulation Benchmark
+
+Parameters:
+  Order Size: 64 bytes
+  Batch Size: 5000 entries
+  Flush Interval: 1 ms
+  Duration: 30s x 3 iterations
+
+Results:
+  Throughput: 207,056 ops/sec (avg)
+  Avg Latency: 3.68 us
+  P99 Latency: 5.72 us
+  Total Orders: 18,638,700
+  Total Bytes: 1422.02 MB
+
+Status: COMPLETED
