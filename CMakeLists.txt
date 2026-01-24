@@ -45,7 +45,9 @@ else()
     message(STATUS "libaio not found, async I/O will use fallback implementation")
 endif()
 
-# WAL library
+# ==============================================================================
+# Original WAL library (disk-based)
+# ==============================================================================
 add_library(wal_lib STATIC
     src/wal/wal_writer.cpp
     src/wal/wal_reader.cpp
@@ -56,28 +58,87 @@ if(LIBAIO_LIBRARY)
     target_link_libraries(wal_lib PUBLIC ${LIBAIO_LIBRARY})
 endif()
 
-# Matching engine library
+# Matching engine library (original)
 add_library(matching_lib STATIC
     src/matching/order_book.cpp
 )
 target_link_libraries(matching_lib PUBLIC wal_lib)
 
-# Examples
+# ==============================================================================
+# New TCP-based WAL libraries
+# ==============================================================================
+
+# Network base library
+add_library(net_lib STATIC
+    src/net/socket_utils.cpp
+    src/net/tcp_server.cpp
+    src/net/tcp_client.cpp
+)
+target_link_libraries(net_lib PUBLIC Threads::Threads)
+
+# WAL TCP library (ring buffer based)
+add_library(wal_tcp_lib STATIC
+    src/wal/ring_buffer.cpp
+    src/wal/wal_tcp_server.cpp
+    src/wal/wal_tcp_client.cpp
+)
+target_link_libraries(wal_tcp_lib PUBLIC net_lib Threads::Threads)
+
+# Matching engine with TCP WAL
+add_library(matching_tcp_lib STATIC
+    src/matching/matching_engine.cpp
+)
+target_link_libraries(matching_tcp_lib PUBLIC wal_tcp_lib)
+
+# ==============================================================================
+# Executables
+# ==============================================================================
+
+# Original examples
 add_executable(simple_wal examples/simple_wal.cpp)
 target_link_libraries(simple_wal PRIVATE wal_lib)
 
 add_executable(matching_with_wal examples/matching_with_wal.cpp)
 target_link_libraries(matching_with_wal PRIVATE matching_lib)
 
+# New TCP-based executables
+add_executable(wal_server examples/run_wal_server.cpp)
+target_link_libraries(wal_server PRIVATE wal_tcp_lib)
+
+add_executable(matching_engine examples/run_matching_engine.cpp)
+target_link_libraries(matching_engine PRIVATE matching_tcp_lib)
+
+# ==============================================================================
 # Tests
+# ==============================================================================
 option(BUILD_TESTS "Build tests" ON)
 if(BUILD_TESTS)
     enable_testing()
-    add_subdirectory(tests)
+
+    # Unit tests for ring buffer
+    add_executable(test_ring_buffer tests/unit/test_ring_buffer.cpp)
+    target_link_libraries(test_ring_buffer PRIVATE wal_tcp_lib)
+    add_test(NAME test_ring_buffer COMMAND test_ring_buffer)
+
+    # Unit tests for WAL protocol
+    add_executable(test_wal_protocol tests/unit/test_wal_protocol.cpp)
+    target_link_libraries(test_wal_protocol PRIVATE wal_tcp_lib)
+    add_test(NAME test_wal_protocol COMMAND test_wal_protocol)
+
+    # Integration test for WAL system
+    add_executable(test_wal_system tests/integration/test_wal_system.cpp)
+    target_link_libraries(test_wal_system PRIVATE wal_tcp_lib)
+    add_test(NAME test_wal_system COMMAND test_wal_system)
+
+    # Benchmark executable
+    add_executable(bench_throughput tests/benchmarks/bench_throughput.cpp)
+    target_link_libraries(bench_throughput PRIVATE matching_tcp_lib)
 endif()
 
+# ==============================================================================
 # Install targets
-install(TARGETS wal_lib matching_lib
+# ==============================================================================
+install(TARGETS wal_lib matching_lib net_lib wal_tcp_lib matching_tcp_lib
     ARCHIVE DESTINATION lib
     LIBRARY DESTINATION lib
 )

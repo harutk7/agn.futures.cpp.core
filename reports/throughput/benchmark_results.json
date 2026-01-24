@@ -1,0 +1,25 @@
+{
+  "test_date": "YYYY-MM-DD HH:MM:SS",
+  "config": {
+    "test_duration_sec": 30,
+    "warmup_duration_sec": 5,
+    "num_clients": 4,
+    "ring_buffer_size_mb": 100,
+    "order_size_bytes": 48
+  },
+  "results": [
+    {
+      "batch_size": 1,
+      "orders_per_second": 0,
+      "avg_latency_us": 0,
+      "p50_latency_us": 0,
+      "p90_latency_us": 0,
+      "p95_latency_us": 0,
+      "p99_latency_us": 0,
+      "total_orders": 0,
+      "total_bytes_sent": 0,
+      "ring_buffer_usage_percent": 0
+    }
+  ],
+  "note": "Run ./bench_throughput to populate this file with actual results"
+}

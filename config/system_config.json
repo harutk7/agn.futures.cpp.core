@@ -1,0 +1,27 @@
+{
+    "wal_servers": [
+        {
+            "name": "WAL Server 1",
+            "host": "localhost",
+            "port": 12345,
+            "ring_buffer_capacity_mb": 100
+        },
+        {
+            "name": "WAL Server 2",
+            "host": "localhost",
+            "port": 12346,
+            "ring_buffer_capacity_mb": 100
+        }
+    ],
+    "matching_engine": {
+        "port": 8080,
+        "max_connections": 100,
+        "enable_disk_writes": false
+    },
+    "benchmark": {
+        "batch_sizes": [1, 10, 100, 500, 1000, 5000],
+        "test_duration_sec": 30,
+        "warmup_duration_sec": 5,
+        "num_clients": 4
+    }
+}
