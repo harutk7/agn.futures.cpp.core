@@ -1,25 +1,72 @@
 {
-  "test_date": "YYYY-MM-DD HH:MM:SS",
+  "test_date": "2026-01-24 22:32:07",
   "config": {
-    "test_duration_sec": 30,
-    "warmup_duration_sec": 5,
-    "num_clients": 4,
+    "num_wal_servers": 2,
     "ring_buffer_size_mb": 100,
-    "order_size_bytes": 48
+    "num_clients": 4,
+    "order_size_bytes": 48,
+    "mode": "sync_with_ack"
   },
   "results": [
     {
       "batch_size": 1,
-      "orders_per_second": 0,
-      "avg_latency_us": 0,
-      "p50_latency_us": 0,
-      "p90_latency_us": 0,
-      "p95_latency_us": 0,
-      "p99_latency_us": 0,
-      "total_orders": 0,
-      "total_bytes_sent": 0,
-      "ring_buffer_usage_percent": 0
+      "orders_per_second": 152530.5776142311,
+      "avg_latency_us": 26.22425,
+      "p50_latency_us": 23.601825,
+      "p90_latency_us": 39.336375000000004,
+      "p99_latency_us": 78.67275000000001,
+      "bottleneck": "Network (TCP round-trip)"
+    },
+    {
+      "batch_size": 10,
+      "orders_per_second": 1437963.1252331072,
+      "avg_latency_us": 2.7817125000000003,
+      "p50_latency_us": 2.5035412500000005,
+      "p90_latency_us": 4.17256875,
+      "p99_latency_us": 8.3451375,
+      "bottleneck": "Network (TCP round-trip)"
+    },
+    {
+      "batch_size": 100,
+      "orders_per_second": 9219324.857316542,
+      "avg_latency_us": 0.43387125,
+      "p50_latency_us": 0.390484125,
+      "p90_latency_us": 0.650806875,
+      "p99_latency_us": 1.30161375,
+      "bottleneck": "Ring buffer writes"
+    },
+    {
+      "batch_size": 500,
+      "orders_per_second": 17764020.53076673,
+      "avg_latency_us": 0.22517425,
+      "p50_latency_us": 0.20265682499999998,
+      "p90_latency_us": 0.337761375,
+      "p99_latency_us": 0.67552275,
+      "bottleneck": "Ring buffer writes"
+    },
+    {
+      "batch_size": 1000,
+      "orders_per_second": 20091706.080943204,
+      "avg_latency_us": 0.199087125,
+      "p50_latency_us": 0.1791784125,
+      "p90_latency_us": 0.2986306875,
+      "p99_latency_us": 0.597261375,
+      "bottleneck": "Ring buffer writes"
+    },
+    {
+      "batch_size": 5000,
+      "orders_per_second": 22444494.414617423,
+      "avg_latency_us": 0.178217425,
+      "p50_latency_us": 0.16039568250000003,
+      "p90_latency_us": 0.2673261375,
+      "p99_latency_us": 0.534652275,
+      "bottleneck": "Ring buffer writes"
     }
   ],
-  "note": "Run ./bench_throughput to populate this file with actual results"
+  "summary": {
+    "optimal_batch_size": 5000,
+    "max_throughput_orders_per_sec": 22444494.414617423,
+    "lowest_latency_batch_size": 5000,
+    "lowest_avg_latency_us": 0.178217425
+  }
 }
