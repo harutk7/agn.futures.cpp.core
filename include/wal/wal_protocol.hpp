@@ -39,8 +39,7 @@ enum class WalErrorCode : uint8_t {
 };
 
 // Frame header (16 bytes)
-#pragma pack(push, 1)
-struct FrameHeader {
+struct __attribute__((packed)) FrameHeader {
     uint32_t magic{WAL_MAGIC};
     WalMessageType type{WalMessageType::ORDER_WRITE};
     uint8_t reserved[3]{0, 0, 0};  // Padding for alignment
@@ -50,7 +49,7 @@ struct FrameHeader {
 static_assert(sizeof(FrameHeader) == 16, "FrameHeader must be 16 bytes");
 
 // Order write message (48 bytes payload)
-struct OrderWriteMessage {
+struct __attribute__((packed)) OrderWriteMessage {
     uint32_t sequence_number{0};
     uint32_t padding1{0};          // Alignment padding
     uint64_t order_id{0};
@@ -60,12 +59,12 @@ struct OrderWriteMessage {
     uint8_t side{0};               // 0 = buy, 1 = sell
     uint8_t order_type{0};         // 0 = limit, 1 = market
     uint8_t reserved[6]{0};        // Padding
-    uint64_t timestamp_ns{0};
+    uint64_t timestamp_ns{0};      // Timestamp in nanoseconds
 };
-static_assert(sizeof(OrderWriteMessage) == 48, "OrderWriteMessage must be 48 bytes");
+static_assert(sizeof(OrderWriteMessage) == 56, "OrderWriteMessage must be 56 bytes");
 
 // Batch write header
-struct BatchWriteHeader {
+struct __attribute__((packed)) BatchWriteHeader {
     uint32_t sequence_number{0};
     uint16_t order_count{0};
     uint8_t reserved[2]{0};
@@ -74,7 +73,7 @@ struct BatchWriteHeader {
 static_assert(sizeof(BatchWriteHeader) == 16, "BatchWriteHeader must be 16 bytes");
 
 // ACK message (24 bytes)
-struct AckMessage {
+struct __attribute__((packed)) AckMessage {
     uint32_t sequence_number{0};
     uint8_t status{0};
     uint8_t reserved[3]{0};
@@ -84,7 +83,7 @@ struct AckMessage {
 static_assert(sizeof(AckMessage) == 24, "AckMessage must be 24 bytes");
 
 // NACK message (40 bytes)
-struct NackMessage {
+struct __attribute__((packed)) NackMessage {
     uint32_t sequence_number{0};
     WalErrorCode error_code{WalErrorCode::SUCCESS};
     uint8_t reserved[3]{0};
@@ -93,7 +92,7 @@ struct NackMessage {
 static_assert(sizeof(NackMessage) == 40, "NackMessage must be 40 bytes");
 
 // Stats response message (40 bytes)
-struct StatsResponseMessage {
+struct __attribute__((packed)) StatsResponseMessage {
     uint64_t total_orders{0};
     uint64_t total_bytes_written{0};
     uint64_t bytes_available{0};
@@ -103,12 +102,10 @@ struct StatsResponseMessage {
 static_assert(sizeof(StatsResponseMessage) == 40, "StatsResponseMessage must be 40 bytes");
 
 // Heartbeat message (8 bytes)
-struct HeartbeatMessage {
+struct __attribute__((packed)) HeartbeatMessage {
     uint64_t timestamp_ns{0};
 };
 static_assert(sizeof(HeartbeatMessage) == 8, "HeartbeatMessage must be 8 bytes");
-
-#pragma pack(pop)
 
 // Protocol utilities
 class WalProtocol {

@@ -19,11 +19,11 @@ public:
     explicit RingBuffer(const RingBufferConfig& config);
     ~RingBuffer() = default;
 
-    // Non-copyable, movable
+    // Non-copyable, non-movable (due to atomics)
     RingBuffer(const RingBuffer&) = delete;
     RingBuffer& operator=(const RingBuffer&) = delete;
-    RingBuffer(RingBuffer&&) noexcept = default;
-    RingBuffer& operator=(RingBuffer&&) noexcept = default;
+    RingBuffer(RingBuffer&&) = delete;
+    RingBuffer& operator=(RingBuffer&&) = delete;
 
     // Write operations
     [[nodiscard]] bool write(const uint8_t* data, size_t size);

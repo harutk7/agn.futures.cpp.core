@@ -52,7 +52,7 @@ private:
     std::atomic<bool> running_{false};
     std::atomic<bool> should_stop_{false};
     std::thread accept_thread_;
-    std::vector<std::jthread> client_threads_;
+    std::vector<std::thread> client_threads_;
     std::mutex threads_mutex_;
     std::atomic<size_t> connected_clients_{0};
     std::atomic<int> next_client_id_{0};

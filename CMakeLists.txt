@@ -25,9 +25,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -march=native")
     endif()
 
-    # Debug flags
-    set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -fsanitize=address,undefined")
-    set(CMAKE_EXE_LINKER_FLAGS_DEBUG "-fsanitize=address,undefined")
+    # Debug flags (without sanitizers for musl compatibility)
+    set(CMAKE_CXX_FLAGS_DEBUG "-g -O0")
 endif()
 
 # Include directories
@@ -36,36 +35,8 @@ include_directories(${PROJECT_SOURCE_DIR}/include)
 # Check for optional dependencies
 find_package(Threads REQUIRED)
 
-# Check for libaio (Linux async I/O)
-find_library(LIBAIO_LIBRARY aio)
-if(LIBAIO_LIBRARY)
-    add_definitions(-DHAS_LIBAIO)
-    message(STATUS "Found libaio: ${LIBAIO_LIBRARY}")
-else()
-    message(STATUS "libaio not found, async I/O will use fallback implementation")
-endif()
-
 # ==============================================================================
-# Original WAL library (disk-based)
-# ==============================================================================
-add_library(wal_lib STATIC
-    src/wal/wal_writer.cpp
-    src/wal/wal_reader.cpp
-    src/wal/wal_recover.cpp
-)
-target_link_libraries(wal_lib PUBLIC Threads::Threads)
-if(LIBAIO_LIBRARY)
-    target_link_libraries(wal_lib PUBLIC ${LIBAIO_LIBRARY})
-endif()
-
-# Matching engine library (original)
-add_library(matching_lib STATIC
-    src/matching/order_book.cpp
-)
-target_link_libraries(matching_lib PUBLIC wal_lib)
-
-# ==============================================================================
-# New TCP-based WAL libraries
+# TCP-based WAL libraries (main focus)
 # ==============================================================================
 
 # Network base library
@@ -94,14 +65,7 @@ target_link_libraries(matching_tcp_lib PUBLIC wal_tcp_lib)
 # Executables
 # ==============================================================================
 
-# Original examples
-add_executable(simple_wal examples/simple_wal.cpp)
-target_link_libraries(simple_wal PRIVATE wal_lib)
-
-add_executable(matching_with_wal examples/matching_with_wal.cpp)
-target_link_libraries(matching_with_wal PRIVATE matching_lib)
-
-# New TCP-based executables
+# TCP-based executables
 add_executable(wal_server examples/run_wal_server.cpp)
 target_link_libraries(wal_server PRIVATE wal_tcp_lib)
 
@@ -138,7 +102,7 @@ endif()
 # ==============================================================================
 # Install targets
 # ==============================================================================
-install(TARGETS wal_lib matching_lib net_lib wal_tcp_lib matching_tcp_lib
+install(TARGETS net_lib wal_tcp_lib matching_tcp_lib
     ARCHIVE DESTINATION lib
     LIBRARY DESTINATION lib
 )
@@ -151,5 +115,4 @@ message(STATUS "=== Build Configuration ===")
 message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "Build Type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
-message(STATUS "libaio: ${LIBAIO_LIBRARY}")
 message(STATUS "===========================")

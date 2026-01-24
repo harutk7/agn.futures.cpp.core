@@ -32,8 +32,8 @@ struct BenchmarkConfig {
     int warmup_duration_sec{5};
     int num_clients{4};
     size_t ring_buffer_size{100 * 1024 * 1024};  // 100 MB
-    uint16_t wal_port_1{12345};
-    uint16_t wal_port_2{12346};
+    uint16_t wal_port_1{23456};
+    uint16_t wal_port_2{23457};
     uint16_t me_port{8080};
     bool use_matching_engine{false};  // Direct to WAL for simplicity
 };
@@ -57,25 +57,29 @@ public:
     explicit Benchmark(const BenchmarkConfig& config) : config_(config) {}
 
     void run() {
-        std::cout << "=== WAL TCP Throughput Benchmark ===\n\n";
+        std::cout << "=== WAL TCP Throughput Benchmark ===\n" << std::flush;
 
         // Start WAL servers
-        std::cout << "Starting WAL servers...\n";
+        std::cout << "Starting WAL servers...\n" << std::flush;
 
+        std::cout << "Creating WAL server 1...\n" << std::flush;
         wal::WalTcpServer wal_server1(config_.wal_port_1, config_.ring_buffer_size, true, 1);
+        std::cout << "Creating WAL server 2...\n" << std::flush;
         wal::WalTcpServer wal_server2(config_.wal_port_2, config_.ring_buffer_size, true, 2);
 
+        std::cout << "Starting WAL server 1...\n" << std::flush;
         if (!wal_server1.start()) {
-            std::cerr << "Failed to start WAL Server 1\n";
+            std::cerr << "Failed to start WAL Server 1\n" << std::flush;
             return;
         }
+        std::cout << "Starting WAL server 2...\n" << std::flush;
         if (!wal_server2.start()) {
-            std::cerr << "Failed to start WAL Server 2\n";
+            std::cerr << "Failed to start WAL Server 2\n" << std::flush;
             wal_server1.stop();
             return;
         }
 
-        std::cout << "WAL servers started.\n";
+        std::cout << "WAL servers started successfully.\n" << std::flush;
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
         // Run benchmarks for each batch size
@@ -111,17 +115,23 @@ private:
         BenchmarkResult result{};
         result.batch_size = batch_size;
 
+        std::cout << "Creating clients...\n" << std::flush;
+
         // Create WAL clients
         std::vector<std::unique_ptr<wal::WalTcpClient>> clients;
         for (int i = 0; i < config_.num_clients; ++i) {
             uint16_t port = (i % 2 == 0) ? config_.wal_port_1 : config_.wal_port_2;
-            auto client = std::make_unique<wal::WalTcpClient>("localhost", port, false);
+            std::cout << "Creating client " << i << " connecting to port " << port << "...\n" << std::flush;
+            auto client = std::make_unique<wal::WalTcpClient>("127.0.0.1", port, false);
+            std::cout << "Connecting client " << i << "...\n" << std::flush;
             if (!client->connect()) {
-                std::cerr << "Failed to connect client " << i << "\n";
+                std::cerr << "Failed to connect client " << i << "\n" << std::flush;
                 return result;
             }
+            std::cout << "Client " << i << " connected!\n" << std::flush;
             clients.push_back(std::move(client));
         }
+        std::cout << "All clients connected!\n" << std::flush;
 
         // Latency tracking
         std::vector<double> latencies;
@@ -327,9 +337,9 @@ private:
 
         file << "## Test Setup\n\n";
         file << "### Components\n";
-        file << "- WAL Server 1: localhost:" << config_.wal_port_1
+        file << "- WAL Server 1: 127.0.0.1:" << config_.wal_port_1
              << " (Ring Buffer: " << config_.ring_buffer_size / (1024 * 1024) << " MB)\n";
-        file << "- WAL Server 2: localhost:" << config_.wal_port_2
+        file << "- WAL Server 2: 127.0.0.1:" << config_.wal_port_2
              << " (Ring Buffer: " << config_.ring_buffer_size / (1024 * 1024) << " MB)\n";
         file << "- Order Size: " << sizeof(wal::OrderWriteMessage) << " bytes\n";
         file << "- Test Duration: " << config_.test_duration_sec << " seconds per batch size\n";

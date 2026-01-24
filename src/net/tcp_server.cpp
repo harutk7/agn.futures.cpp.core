@@ -25,13 +25,19 @@ bool TcpServer::start() {
         return false;
     }
 
-    // Set socket options
-    SocketUtils::set_reuse_addr(server_socket_, true);
+    // Set socket options - SO_REUSEADDR allows reuse in TIME_WAIT
+    if (!SocketUtils::set_reuse_addr(server_socket_, true)) {
+        std::cerr << "Warning: Failed to set SO_REUSEADDR\n";
+    }
     SocketUtils::set_tcp_nodelay(server_socket_, true);
+
+    // Also try SO_REUSEPORT for quick rebind
+    int reuseport = 1;
+    setsockopt(server_socket_, SOL_SOCKET, SO_REUSEPORT, &reuseport, sizeof(reuseport));
 
     // Bind
     if (!SocketUtils::bind_socket(server_socket_, port_)) {
-        std::cerr << "Failed to bind to port " << port_ << "\n";
+        std::cerr << "Failed to bind to port " << port_ << " (errno: " << errno << ")\n";
         SocketUtils::close_socket(server_socket_);
         server_socket_ = -1;
         return false;
